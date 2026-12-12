@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ambient Mode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0f0f0f;
+      color: #f1f1f1;
+      font-family: 'Roboto', sans-serif;
+      min-height: 100vh;
+      contain: paint;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+
+    .wordmark {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .search {
+      display: flex;
+      align-items: center;
+      width: min(536px, 40vw);
+      height: 40px;
+      padding: 0 16px;
+      border: 1px solid #303030;
+      border-radius: 20px;
+      background: #121212;
+      color: #aaa;
+    }
+
+    .search input {
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: none;
+      outline: none;
+      color: #f1f1f1;
+      font: inherit;
+      font-size: 16px;
+    }
+
+    .search input::placeholder {
+      color: #888;
+    }
+
+    .viewer {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+    }
+
+    .watch {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 402px;
+      gap: 24px;
+      max-width: 1754px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .player {
+      position: relative;
+    }
+
+    .ambient {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      transform: scale(1.5, 2);
+      pointer-events: none;
+      transition: opacity 1s;
+    }
+
+    .ambient canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #000;
+      cursor: pointer;
+    }
+
+    .title {
+      margin-top: 12px;
+      font-size: 20px;
+      line-height: 28px;
+      font-weight: 700;
+    }
+
+    .details {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #05a081;
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .channel strong {
+      display: block;
+      font-size: 16px;
+      line-height: 22px;
+      font-weight: 500;
+    }
+
+    .channel small {
+      font-size: 12px;
+      line-height: 18px;
+      color: #aaa;
+    }
+
+    .subscribe {
+      height: 36px;
+      margin-left: 12px;
+      padding: 0 16px;
+      border-radius: 18px;
+      background: #f1f1f1;
+      color: #0f0f0f;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .ambient-switch {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 36px;
+      padding: 0 8px 0 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ambient-switch input {
+      appearance: none;
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .ambient-switch input::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f1f1f1;
+      transition: translate 0.2s, background 0.2s;
+    }
+
+    .ambient-switch input:checked {
+      background: #f1f1f1;
+    }
+
+    .ambient-switch input:checked::before {
+      translate: 16px 0;
+      background: #0f0f0f;
+    }
+
+    body:has(.ambient-switch input:not(:checked)) .ambient {
+      opacity: 0;
+    }
+
+    .up-next {
+      display: grid;
+      align-content: start;
+      gap: 4px;
+      margin: -6px -6px 0;
+    }
+
+    .film {
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      grid-template-rows: auto 1fr;
+      column-gap: 10px;
+      padding: 6px;
+      border-radius: 12px;
+      text-align: left;
+      transition: background 0.2s;
+    }
+
+    .film:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .film.is-playing {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .film img,
+    .film .length {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+
+    .film img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .film .length {
+      align-self: end;
+      justify-self: end;
+      margin: 4px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.6);
+      font-size: 12px;
+      line-height: 18px;
+      font-weight: 500;
+    }
+
+    .film strong {
+      margin-top: 2px;
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 500;
+    }
+
+    .film small {
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 18px;
+      color: #aaa;
+    }
+
+    @media (max-width: 1000px) {
+      .watch {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search {
+        display: none;
+      }
+
+      .watch {
+        padding: 0 0 24px;
+        gap: 16px;
+      }
+
+      video {
+        border-radius: 0;
+      }
+
+      .title,
+      .details {
+        padding: 0 12px;
+      }
+
+      .up-next {
+        margin: 0;
+        padding: 0 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button class="menu" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+      </button>
+      <span class="wordmark">Ambient</span>
+    </div>
+    <label class="search">
+      <input type="search" placeholder="Search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+    </label>
+    <img class="viewer" src="avatar.jpg" alt="">
+  </header>
+
+  <main class="watch">
+    <section>
+      <div class="player">
+        <div class="ambient">
+          <canvas width="110" height="75"></canvas>
+          <canvas width="110" height="75"></canvas>
+        </div>
+        <video autoplay muted loop playsinline></video>
+      </div>
+      <h1 class="title"></h1>
+      <div class="details">
+        <div class="channel">
+          <span class="avatar">P</span>
+          <div>
+            <strong>Pexels</strong>
+            <small>Free stock films</small>
+          </div>
+          <button class="subscribe">Subscribe</button>
+        </div>
+        <label class="ambient-switch">
+          <span>Ambient mode</span>
+          <input type="checkbox" checked>
+        </label>
+      </div>
+    </section>
+
+    <aside class="up-next">
+      <button class="film" data-src="https://videos.pexels.com/video-files/8047353/8047353-hd_1920_1080_25fps.mp4">
+        <img src="posters/tangerine.jpg" alt="">
+        <span class="length">0:13</span>
+        <strong>Tangerine</strong>
+        <small>Pexels</small>
+      </button>
+      <button class="film" data-src="https://videos.pexels.com/video-files/6491689/6491689-hd_1366_720_25fps.mp4">
+        <img src="posters/cobalt.jpg" alt="">
+        <span class="length">0:16</span>
+        <strong>Cobalt</strong>
+        <small>Pexels</small>
+      </button>
+      <button class="film" data-src="https://videos.pexels.com/video-files/7956862/7956862-hd_1280_720_30fps.mp4">
+        <img src="posters/marigold.jpg" alt="">
+        <span class="length">0:09</span>
+        <strong>Marigold</strong>
+        <small>Pexels</small>
+      </button>
+      <button class="film" data-src="https://videos.pexels.com/video-files/7291759/7291759-hd_1280_720_25fps.mp4">
+        <img src="posters/violet.jpg" alt="">
+        <span class="length">0:19</span>
+        <strong>Violet</strong>
+        <small>Pexels</small>
+      </button>
+      <button class="film" data-src="https://videos.pexels.com/video-files/8746333/8746333-hd_1366_720_25fps.mp4">
+        <img src="posters/crimson.jpg" alt="">
+        <span class="length">0:07</span>
+        <strong>Crimson</strong>
+        <small>Pexels</small>
+      </button>
+      <button class="film" data-src="https://videos.pexels.com/video-files/6616621/6616621-hd_2048_1080_25fps.mp4">
+        <img src="posters/sky.jpg" alt="">
+        <span class="length">0:33</span>
+        <strong>Sky</strong>
+        <small>Pexels</small>
+      </button>
+    </aside>
+  </main>
+
+  <script>
+    const video = document.querySelector('video')
+    const title = document.querySelector('.title')
+    const films = document.querySelectorAll('.film')
+    const [backCanvas, frontCanvas] = document.querySelectorAll('.ambient canvas')
+    const back = backCanvas.getContext('2d')
+    const front = frontCanvas.getContext('2d')
+    let glowTimer
+
+    function paintGlow() {
+      back.drawImage(frontCanvas, 0, 0)
+
+      front.filter = 'none'
+      front.globalAlpha = 1
+      front.fillStyle = '#0f0f0f'
+      front.fillRect(0, 0, 110, 75)
+
+      front.filter = 'blur(5px)'
+      front.globalAlpha = 0.4
+      front.drawImage(video, 15, 15, 80, 45)
+
+      frontCanvas.animate({ opacity: [0, 1] }, { duration: 5000, easing: 'steps(75)' })
+    }
+
+    function startGlow() {
+      clearInterval(glowTimer)
+      paintGlow()
+      glowTimer = setInterval(paintGlow, 5000)
+    }
+
+    function playFilm(film) {
+      document.querySelector('.is-playing')?.classList.remove('is-playing')
+      film.classList.add('is-playing')
+      title.textContent = film.querySelector('strong').textContent
+      video.src = film.dataset.src
+    }
+
+    video.addEventListener('loadeddata', startGlow)
+    video.addEventListener('click', () => (video.paused ? video.play() : video.pause()))
+    films.forEach((film) => film.addEventListener('click', () => playFilm(film)))
+    playFilm(films[0])
+  </script>
+</body>
+</html>
